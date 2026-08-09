@@ -1,0 +1,6 @@
+node_modules/
+browsers/
+browsers-cft/
+browsers-cft-extracted/
+.env
+screenshots/

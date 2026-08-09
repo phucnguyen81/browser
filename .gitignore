@@ -4,3 +4,4 @@ browsers-cft/
 browsers-cft-extracted/
 .env
 screenshots/
+.browser-profile/

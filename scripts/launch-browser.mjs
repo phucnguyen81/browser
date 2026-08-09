@@ -90,6 +90,8 @@ async function main() {
   const args = [
     `--remote-debugging-port=${port}`,
     `--user-data-dir=${profile}`,
+    "--lang=en-US",
+    "--accept-lang=en-US,en",
     "--no-first-run",
     "--no-default-browser-check"
   ];

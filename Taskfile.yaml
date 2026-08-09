@@ -13,3 +13,13 @@ tasks:
     desc: Launch Chrome for Testing with a local CDP endpoint
     cmds:
       - node "{{.TASKFILE_DIR}}/scripts/launch-browser.mjs" {{if .CDP_PORT}}--port "{{.CDP_PORT}}"{{end}} --user-data-dir "{{.USER_DATA_DIR}}"
+
+  check:
+    desc: Check the source for syntax errors
+    cmds:
+      - npm run check
+
+  smoke:
+    desc: Run the headless browser smoke test
+    cmds:
+      - npm run smoke

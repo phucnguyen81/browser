@@ -11,6 +11,8 @@ Copy-Item .env.example .env
 # Edit .env and set OPENAI_API_KEY=your-key
 ```
 
+Before running project commands, read `Taskfile.yaml` for the common tasks and their options. For example, `task info` shows the browser configuration and `task launch` starts Chrome for Testing with a local CDP endpoint.
+
 The browser download and extracted binary are stored in ignored `browsers-cft*` folders. Chrome for Testing is versioned and does not auto-update, which keeps automation reproducible.
 
 ## Run

@@ -13,5 +13,9 @@
     "@puppeteer/browsers": "^2.10.10",
     "openai": "^5.12.0",
     "playwright-core": "^1.55.0"
+  },
+  "volta": {
+    "node": "24.16.0",
+    "npm": "11.13.0"
   }
 }

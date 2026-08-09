@@ -21,6 +21,40 @@ npm start -- "Open https://example.com and tell me the page title"
 
 The agent can observe, navigate, click, type, and press keys. It runs visibly and stops after 12 model-action steps. Use only trusted sites and tasks; this starter does not add authentication, payments, downloads, or destructive-action safeguards.
 
+## Launch for external tools
+
+```powershell
+task launch
+task launch CDP_PORT=9444 USER_DATA_DIR=.profiles/test
+```
+
+The default port is `9333`. The default profile is `.browser-profile`. Both paths stay inside this workspace.
+
+## External tool control
+
+External tools can control the same Chrome for Testing instance through the Chrome DevTools Protocol (CDP). Start Chrome with a localhost-only debugging port and a separate profile:
+
+```powershell
+chrome.exe `
+  --remote-debugging-port=9333 `
+  --user-data-dir="$PWD\.browser-profile"
+```
+
+An external Playwright process can attach to it:
+
+```js
+import { chromium } from "playwright-core";
+
+const browser = await chromium.connectOverCDP("http://127.0.0.1:9333");
+const context = browser.contexts()[0];
+const page = context.pages()[0];
+
+await page.goto("https://example.com");
+console.log(await page.title());
+```
+
+Use `127.0.0.1` rather than `0.0.0.0`; an exposed CDP port gives powerful control over the browser.
+
 ## Verify
 
 ```powershell

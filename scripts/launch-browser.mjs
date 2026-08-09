@@ -54,6 +54,13 @@ function checkProfile(profile) {
   if (lock) throw new Error(`User data directory is locked (${lock}): ${profile}`);
 }
 
+function configuration() {
+  const port = portNumber(option("--port", process.env.CDP_PORT || "9333"));
+  const profile = profilePath(option("--user-data-dir", ".browser-profile"));
+  const executable = executablePath();
+  return { port, profile, executable, browserRoot };
+}
+
 function checkPort(port) {
   return new Promise((resolvePort, reject) => {
     const server = net.createServer();
@@ -67,9 +74,11 @@ function checkPort(port) {
 }
 
 async function main() {
-  const port = portNumber(option("--port", process.env.CDP_PORT || "9333"));
-  const profile = profilePath(option("--user-data-dir", ".browser-profile"));
-  const executable = executablePath();
+  const { port, profile, executable, browserRoot: configuredBrowserRoot } = configuration();
+  if (process.argv.includes("--info")) {
+    console.log(JSON.stringify({ port, userDataDir: profile, browserDir: configuredBrowserRoot }));
+    return;
+  }
   checkProfile(profile);
   await checkPort(port);
   if (process.argv.includes("--check")) {

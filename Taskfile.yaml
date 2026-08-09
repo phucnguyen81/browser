@@ -4,7 +4,12 @@ vars:
   USER_DATA_DIR: '{{.USER_DATA_DIR | default ".browser-profile"}}'
 
 tasks:
+  info:
+    desc: Show the configured browser connection
+    cmds:
+      - node "{{.TASKFILE_DIR}}/scripts/launch-browser.mjs" --info
+
   launch:
     desc: Launch Chrome for Testing with a local CDP endpoint
     cmds:
-      - node scripts/launch-browser.mjs {{if .CDP_PORT}}--port "{{.CDP_PORT}}"{{end}} --user-data-dir "{{.USER_DATA_DIR}}"
+      - node "{{.TASKFILE_DIR}}/scripts/launch-browser.mjs" {{if .CDP_PORT}}--port "{{.CDP_PORT}}"{{end}} --user-data-dir "{{.USER_DATA_DIR}}"

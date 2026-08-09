@@ -24,11 +24,12 @@ The agent can observe, navigate, click, type, and press keys. It runs visibly an
 ## Launch for external tools
 
 ```powershell
+task info
 task launch
 task launch CDP_PORT=9444 USER_DATA_DIR=.profiles/test
 ```
 
-The default port is `9333`. The default profile is `.browser-profile`. Both paths stay inside this workspace.
+The default port is `9333`. The default profile is `.browser-profile`. `task info` shows the browser settings.
 
 ## External tool control
 

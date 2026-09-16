@@ -14,6 +14,13 @@ tasks:
     cmds:
       - node "{{.TASKFILE_DIR}}/scripts/launch-browser.mjs" {{if .CDP_PORT}}--port "{{.CDP_PORT}}"{{end}} --user-data-dir "{{.USER_DATA_DIR}}"
 
+  launch-private-proxy:
+    desc: Launch Chrome for Testing incognito through a required proxy server
+    requires:
+      vars: [PROXY_SERVER]
+    cmds:
+      - node "{{.TASKFILE_DIR}}/scripts/launch-browser.mjs" {{if .CDP_PORT}}--port "{{.CDP_PORT}}"{{end}} --user-data-dir "{{.USER_DATA_DIR}}" --incognito --proxy-server "{{.PROXY_SERVER}}"
+
   check:
     desc: Check the source for syntax errors
     cmds:

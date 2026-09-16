@@ -19,6 +19,14 @@ function option(name, fallback) {
   return index === -1 ? fallback : process.argv[index + 1];
 }
 
+function requiredOption(name) {
+  const value = option(name);
+  if (!value || value.startsWith("--")) {
+    throw new Error(`Missing value for ${name}.`);
+  }
+  return value;
+}
+
 function executablePath() {
   const direct = join(browserRoot, "chrome-win64", "chrome.exe");
   if (existsSync(direct)) return direct;
@@ -57,8 +65,12 @@ function checkProfile(profile) {
 function configuration() {
   const port = portNumber(option("--port", process.env.CDP_PORT || "9333"));
   const profile = profilePath(option("--user-data-dir", ".browser-profile"));
+  const incognito = process.argv.includes("--incognito");
+  const proxyServer = process.argv.includes("--proxy-server")
+    ? requiredOption("--proxy-server")
+    : null;
   const executable = executablePath();
-  return { port, profile, executable, browserRoot };
+  return { port, profile, incognito, proxyServer, executable, browserRoot };
 }
 
 function checkPort(port) {
@@ -74,7 +86,7 @@ function checkPort(port) {
 }
 
 async function main() {
-  const { port, profile, executable, browserRoot: configuredBrowserRoot } = configuration();
+  const { port, profile, incognito, proxyServer, executable, browserRoot: configuredBrowserRoot } = configuration();
   if (process.argv.includes("--info")) {
     console.log(JSON.stringify({ port, userDataDir: profile, browserDir: configuredBrowserRoot }));
     return;
@@ -93,12 +105,15 @@ async function main() {
     "--lang=en-US",
     "--accept-lang=en-US,en",
     "--no-first-run",
-    "--no-default-browser-check"
+    "--no-default-browser-check",
+    "--start-maximized"
   ];
+  if (incognito) args.push("--incognito");
+  if (proxyServer) args.push(`--proxy-server=${proxyServer}`);
   console.log(`Chrome: ${executable}`);
   console.log(`Profile: ${profile}`);
   console.log(`CDP: http://127.0.0.1:${port}`);
-  console.log(`Args: ${args.join(" ")}`);
+  console.log(`Args: ${args.map((arg) => arg.startsWith("--proxy-server=") ? "--proxy-server=<redacted>" : arg).join(" ")}`);
 
   const child = spawn(executable, args, { cwd: root, stdio: "inherit", windowsHide: false });
   const stop = () => {

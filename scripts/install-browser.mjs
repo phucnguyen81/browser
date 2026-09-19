@@ -19,7 +19,9 @@ function findZip(folder) {
 
 let archive = existsSync(downloadRoot) ? findZip(downloadRoot) : undefined;
 if (!archive) {
-  execFileSync(process.platform === "win32" ? "npx.cmd" : "npx", ["@puppeteer/browsers", "install", "chrome@stable", "--path", "browsers-cft"], { stdio: "inherit" });
+  const browsersCli = join(root, "node_modules", "@puppeteer", "browsers", "lib", "cjs", "main-cli.js");
+  if (!existsSync(browsersCli)) throw new Error("@puppeteer/browsers is not installed. Run: npm install");
+  execFileSync(process.execPath, [browsersCli, "install", "chrome@stable", "--path", "browsers-cft"], { stdio: "inherit" });
   archive = findZip(downloadRoot);
 }
 if (!archive) throw new Error("Chrome for Testing archive was not downloaded.");

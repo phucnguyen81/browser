@@ -1,25 +1,23 @@
 version: '3'
 
-vars:
+env:
+  CDP_PORT: '{{.CDP_PORT | default "9333"}}'
+  BROWSER_MODE: '{{.BROWSER_MODE | default ""}}'
   USER_DATA_DIR: '{{.USER_DATA_DIR | default ".browser-profile"}}'
 
 tasks:
+  default:
+    desc: List normal tasks in Taskfile order
+    silent: true
+    cmds:
+      - task --list --sort none --taskfile '{{.TASKFILE}}'
+
   info:
     desc: Show the configured browser connection
+    env:
+      BROWSER_MODE: info
     cmds:
-      - node "{{.TASKFILE_DIR}}/scripts/launch-browser.mjs" --info
-
-  launch:
-    desc: Launch Chrome for Testing with a local CDP endpoint
-    cmds:
-      - node "{{.TASKFILE_DIR}}/scripts/launch-browser.mjs" {{if .CDP_PORT}}--port "{{.CDP_PORT}}"{{end}} --user-data-dir "{{.USER_DATA_DIR}}"
-
-  launch-private-proxy:
-    desc: Launch Chrome for Testing incognito through a required proxy server
-    requires:
-      vars: [PROXY_SERVER]
-    cmds:
-      - node "{{.TASKFILE_DIR}}/scripts/launch-browser.mjs" {{if .CDP_PORT}}--port "{{.CDP_PORT}}"{{end}} --user-data-dir "{{.USER_DATA_DIR}}" --incognito --proxy-server "{{.PROXY_SERVER}}"
+      - node scripts/launch-browser.mjs
 
   check:
     desc: Check the source for syntax errors
@@ -30,3 +28,17 @@ tasks:
     desc: Run the headless browser smoke test
     cmds:
       - npm run smoke
+
+  launch:
+    desc: Launch Chrome for Testing with a local CDP endpoint
+    cmds:
+      - node scripts/launch-browser.mjs
+
+  launch-private-proxy:
+    desc: Launch Chrome for Testing incognito through a required proxy server
+    env:
+      BROWSER_MODE: incognito
+    requires:
+      vars: [PROXY_SERVER]
+    cmds:
+      - node scripts/launch-browser.mjs

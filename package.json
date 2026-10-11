@@ -1,17 +1,15 @@
 {
-  "name": "ai-controlled-browser",
+  "name": "browser",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "install-browser": "node scripts/install-browser.mjs",
-    "start": "node --env-file-if-exists=.env src/index.mjs",
-    "check": "node --check src/index.mjs",
-    "smoke": "node src/index.mjs --smoke"
+    "check": "node --check scripts/install-browser.mjs && node --check scripts/launch-browser.mjs && node --check scripts/smoke-browser.mjs",
+    "smoke": "node scripts/smoke-browser.mjs"
   },
   "dependencies": {
     "@puppeteer/browsers": "^2.10.10",
-    "openai": "^5.12.0",
     "playwright-core": "^1.55.0"
   },
   "volta": {

@@ -17,22 +17,22 @@ tasks:
     env:
       BROWSER_MODE: info
     cmds:
-      - node scripts/launch-browser.mjs
+      - volta run -- node scripts/launch-browser.mjs
 
   check:
     desc: Check the source for syntax errors
     cmds:
-      - npm run check
+      - volta run -- npm run check
 
   smoke:
     desc: Run the headless browser smoke test
     cmds:
-      - npm run smoke
+      - volta run -- npm run smoke
 
   launch:
     desc: Launch Chrome for Testing with a local CDP endpoint
     cmds:
-      - node scripts/launch-browser.mjs
+      - volta run -- node scripts/launch-browser.mjs
 
   launch-private-proxy:
     desc: Launch Chrome for Testing incognito through a required proxy server
@@ -41,4 +41,4 @@ tasks:
     requires:
       vars: [PROXY_SERVER]
     cmds:
-      - node scripts/launch-browser.mjs
+      - volta run -- node scripts/launch-browser.mjs

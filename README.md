@@ -5,8 +5,8 @@ Self-contained Node.js browser automation using a project-local Chrome for Testi
 ## Setup
 
 ```powershell
-npm install
-npm run install-browser
+volta run -- npm install
+volta run -- npm run install-browser
 ```
 
 Task commands default to port `9333` and profile `.browser-profile`. Directly running the launcher requires `CDP_PORT`. For Task commands, set configuration in the current PowerShell session with environment variables.
@@ -74,8 +74,8 @@ Use `127.0.0.1` rather than `0.0.0.0`; an exposed CDP port gives powerful contro
 ## Verify
 
 ```powershell
-npm run check
-npm run smoke
+volta run -- npm run check
+volta run -- npm run smoke
 ```
 
 The smoke test opens a headless page with sample content and checks its title and text.

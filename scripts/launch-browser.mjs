@@ -92,6 +92,7 @@ async function main() {
     "--accept-lang=en-US,en",
     "--no-first-run",
     "--no-default-browser-check",
+    "--disable-infobars",
     "--start-maximized"
   ];
   if (incognito) args.push("--incognito");

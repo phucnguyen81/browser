@@ -17,6 +17,8 @@ Before running project commands, read `Taskfile.yaml` for the common tasks and t
 
 The installer downloads the latest Stable Chrome for Testing ZIP for the current Windows x64 or Linux x64 platform and extracts the browser into the ignored `chrome` folder. The executable is `chrome/chrome.exe` on Windows and `chrome/chrome` on Linux. The installed browser does not auto-update; run the installer again to fetch the latest Stable build.
 
+To open Chrome directly with a persistent local profile, run `python scripts/launch_browser.py` on Windows or `python3 scripts/launch_browser.py` on Linux. The profile is stored in the ignored `chrome_data` folder.
+
 ## Launch for external tools
 
 ```powershell

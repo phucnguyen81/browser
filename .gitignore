@@ -3,6 +3,7 @@ browsers/
 browsers-cft/
 browsers-cft-extracted/
 chrome/
+/chrome_data/
 .env
 screenshots/
 .browser-profile/

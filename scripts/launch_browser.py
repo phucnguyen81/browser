@@ -24,7 +24,7 @@ def launch():
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     try:
-        subprocess.Popen([str(executable), f"--user-data-dir={DATA_DIR}"], cwd=ROOT)
+        subprocess.Popen([str(executable), "--start-maximized", f"--user-data-dir={DATA_DIR}"], cwd=ROOT)
     except OSError as error:
         raise RuntimeError(f"Could not launch Chrome: {error}") from error
 

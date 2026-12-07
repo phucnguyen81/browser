@@ -9,7 +9,6 @@
     "smoke": "node scripts/smoke-browser.mjs"
   },
   "dependencies": {
-    "@puppeteer/browsers": "^2.10.10",
     "playwright-core": "^1.55.0"
   },
   "volta": {

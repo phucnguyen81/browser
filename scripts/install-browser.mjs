@@ -1,31 +1,36 @@
-import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = process.cwd();
-const downloadRoot = join(root, "browsers-cft");
-const extractRoot = join(root, "browsers-cft-extracted");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const script = resolve(root, "scripts", "install-browser.py");
+const candidates = process.platform === "win32"
+  ? [["py", ["-3", script]], ["python", [script]]]
+  : process.platform === "linux"
+    ? [["python3", [script]], ["python", [script]]]
+    : [];
 
-function findZip(folder) {
-  for (const entry of readdirSync(folder, { withFileTypes: true })) {
-    const path = join(folder, entry.name);
-    if (entry.isFile() && entry.name.endsWith(".zip")) return path;
-    if (entry.isDirectory()) {
-      const found = findZip(path);
-      if (found) return found;
+if (candidates.length === 0) {
+  console.error("Chrome for Testing installation supports Windows x64 and Linux x64 only.");
+  process.exitCode = 1;
+} else {
+  for (const [command, args] of candidates) {
+    const version = spawnSync(command, [...args.slice(0, -1), "--version"], { cwd: root, encoding: "utf8" });
+    if (version.error?.code === "ENOENT" || version.status !== 0) continue;
+    const match = `${version.stdout}${version.stderr}`.match(/^Python (\d+)\.(\d+)/m);
+    if (!match || Number(match[1]) !== 3 || Number(match[2]) < 8) continue;
+
+    const result = spawnSync(command, args, { cwd: root, stdio: "inherit" });
+    if (result.error) {
+      console.error(result.error.message);
+      process.exitCode = 1;
+    } else {
+      process.exitCode = result.status ?? 1;
     }
+    break;
+  }
+  if (process.exitCode === undefined) {
+    console.error("Could not find Python 3.8 or newer. Install Python 3 and ensure it is available on PATH.");
+    process.exitCode = 1;
   }
 }
-
-let archive = existsSync(downloadRoot) ? findZip(downloadRoot) : undefined;
-if (!archive) {
-  const browsersCli = join(root, "node_modules", "@puppeteer", "browsers", "lib", "cjs", "main-cli.js");
-  if (!existsSync(browsersCli)) throw new Error("@puppeteer/browsers is not installed. Run: npm install");
-  execFileSync(process.execPath, [browsersCli, "install", "chrome@stable", "--path", "browsers-cft"], { stdio: "inherit" });
-  archive = findZip(downloadRoot);
-}
-if (!archive) throw new Error("Chrome for Testing archive was not downloaded.");
-const command = `Expand-Archive -LiteralPath '${archive.replaceAll("'", "''")}' -DestinationPath '${extractRoot.replaceAll("'", "''")}' -Force`;
-execFileSync("powershell.exe", ["-NoProfile", "-Command", command], { stdio: "inherit" });
-if (!existsSync(join(extractRoot, "chrome-win64", "chrome.exe"))) throw new Error("Chrome for Testing extraction did not produce chrome.exe.");
-console.log(`Chrome for Testing installed in ${extractRoot}`);

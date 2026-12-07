@@ -2,6 +2,8 @@
 
 Self-contained Node.js browser automation using a project-local Chrome for Testing binary and Playwright. Launch Chrome with a local CDP endpoint so external tools can control it.
 
+Python 3.8 or newer is required to download Chrome for Testing. On Windows, the installer tries `py -3` then `python`; on Linux, it tries `python3` then `python`.
+
 ## Setup
 
 ```powershell
@@ -13,7 +15,7 @@ Task commands default to port `9333` and profile `.browser-profile`. Directly ru
 
 Before running project commands, read `Taskfile.yaml` for the common tasks and their options. For example, `task info` shows the browser configuration and `task launch` starts Chrome for Testing with a local CDP endpoint.
 
-The browser download and extracted binary are stored in ignored `browsers-cft*` folders. Chrome for Testing is versioned and does not auto-update, which keeps automation reproducible.
+The installer downloads the latest Stable Chrome for Testing ZIP for the current Windows x64 or Linux x64 platform and extracts the browser into the ignored `chrome` folder. The executable is `chrome/chrome.exe` on Windows and `chrome/chrome` on Linux. The installed browser does not auto-update; run the installer again to fetch the latest Stable build.
 
 ## Launch for external tools
 

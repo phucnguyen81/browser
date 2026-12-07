@@ -2,6 +2,7 @@ node_modules/
 browsers/
 browsers-cft/
 browsers-cft-extracted/
+chrome/
 .env
 screenshots/
 .browser-profile/

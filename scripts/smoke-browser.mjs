@@ -1,21 +1,14 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const browserRoot = join(root, "browsers-cft-extracted");
+const browserRoot = join(root, "chrome");
 
 function executablePath() {
-  const directCandidate = join(browserRoot, "chrome-win64", "chrome.exe");
-  if (existsSync(directCandidate)) return directCandidate;
-  const chromeRoot = join(browserRoot, "chrome");
-  if (existsSync(chromeRoot)) {
-    for (const version of readdirSync(chromeRoot)) {
-      const candidate = join(chromeRoot, version, "chrome-win64", "chrome.exe");
-      if (existsSync(candidate)) return candidate;
-    }
-  }
+  const executableName = process.platform === "win32" ? "chrome.exe" : process.platform === "linux" ? "chrome" : null;
+  if (executableName && existsSync(join(browserRoot, executableName))) return join(browserRoot, executableName);
   throw new Error("Chrome for Testing is not installed. Run: npm run install-browser");
 }
 

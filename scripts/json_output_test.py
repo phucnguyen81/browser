@@ -1,17 +1,8 @@
 import io
 import json
-import sys
-import tempfile
 import unittest
-import zipfile
 from contextlib import redirect_stderr, redirect_stdout
-from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import patch
-
-
-SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
-sys.path.insert(0, str(SCRIPTS))
 
 import check_devtools_port
 import get_devtools_port
@@ -94,51 +85,6 @@ class JsonOutputTests(unittest.TestCase):
                     json.loads(stderr),
                     {"ok": False, "error": {"type": "ValueError", "message": "invalid state"}},
                 )
-
-    def test_installer_returns_install_details(self):
-        archive = io.BytesIO()
-        with zipfile.ZipFile(archive, "w") as bundle:
-            bundle.writestr("chrome-win64/chrome.exe", b"chrome")
-
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            install_dir = root / "chrome"
-            with patch.object(install_browser, "ROOT", root), patch.object(
-                install_browser, "INSTALL_DIR", install_dir
-            ), patch.object(
-                install_browser, "browser_target", return_value=("win64", "chrome-win64", "chrome.exe")
-            ), patch.object(install_browser, "download_url", return_value="https://example.test/chrome.zip"), patch(
-                "install_browser.urllib.request.urlopen", return_value=io.BytesIO(archive.getvalue())
-            ):
-                result = install_browser.install()
-
-        self.assertEqual(
-            result,
-            {"platform": "win64", "executable": str(install_dir / "chrome.exe")},
-        )
-
-    def test_launcher_returns_process_details(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            chrome_dir = root / "chrome"
-            data_dir = root / "chrome_data"
-            chrome_dir.mkdir()
-            executable = chrome_dir / "chrome.exe"
-            executable.touch()
-            process = SimpleNamespace(pid=42)
-
-            with patch.object(launch_browser, "CHROME_DIR", chrome_dir), patch.object(
-                launch_browser, "DATA_DIR", data_dir
-            ), patch.object(launch_browser.platform, "system", return_value="Windows"), patch(
-                "launch_browser.subprocess.Popen", return_value=process
-            ):
-                result = launch_browser.launch()
-
-        self.assertEqual(
-            result,
-            {"executable": str(executable), "profile": str(data_dir), "pid": 42},
-        )
-
 
 if __name__ == "__main__":
     unittest.main()

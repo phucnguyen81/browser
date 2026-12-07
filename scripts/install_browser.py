@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 import json
 import platform
 import shutil
@@ -39,8 +40,6 @@ def download_url(platform_name):
 
 
 def install():
-    if sys.version_info < (3, 8):
-        raise RuntimeError("Python 3.8 or newer is required.")
     platform_name, archive_folder, executable_name = browser_target()
     url = download_url(platform_name)
 

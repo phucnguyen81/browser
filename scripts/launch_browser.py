@@ -23,7 +23,7 @@ def executable_name(system):
 def launch():
     executable = CHROME_DIR / executable_name(platform.system())
     if not executable.is_file():
-        raise RuntimeError(f"Chrome for Testing is missing: {executable}. Run npm run install-browser.")
+        raise RuntimeError(f"Chrome for Testing is missing: {executable}. Run python scripts/install_browser.py.")
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     lock_names = {"SingletonLock", "SingletonCookie", "SingletonSocket", "lockfile"}

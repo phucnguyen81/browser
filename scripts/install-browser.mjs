@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const script = resolve(root, "scripts", "install-browser.py");
+const script = resolve(root, "scripts", "install_browser.py");
 const candidates = process.platform === "win32"
   ? [["py", ["-3", script]], ["python", [script]]]
   : process.platform === "linux"

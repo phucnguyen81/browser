@@ -1,7 +1,8 @@
-import json
 import sys
 import time
 from pathlib import Path
+
+from json_output import run_cli
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,9 +41,9 @@ def get_devtools_port(path=ACTIVE_PORT_FILE):
         time.sleep(min(0.25, remaining))
 
 
+def main():
+    return run_cli(get_devtools_port)
+
+
 if __name__ == "__main__":
-    try:
-        print(json.dumps(get_devtools_port(), indent=2, sort_keys=True))
-    except (OSError, RuntimeError) as error:
-        print(error, file=sys.stderr)
-        sys.exit(1)
+    sys.exit(main())

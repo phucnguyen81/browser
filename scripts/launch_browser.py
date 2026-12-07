@@ -5,6 +5,7 @@ from pathlib import Path
 
 from check_devtools_port import ACTIVE, INCONCLUSIVE, probe_devtools_port
 from get_devtools_port import read_active_port
+from json_output import run_cli
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -49,7 +50,7 @@ def launch():
             active_port_file.unlink()
 
     try:
-        subprocess.Popen(
+        process = subprocess.Popen(
             [
                 str(executable),
                 "--remote-debugging-port=0",
@@ -57,17 +58,18 @@ def launch():
                 f"--user-data-dir={DATA_DIR}",
             ],
             cwd=ROOT,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
         )
     except OSError as error:
         raise RuntimeError(f"Could not launch Chrome: {error}") from error
 
-    print(f"Chrome: {executable}", file=sys.stderr)
-    print(f"Profile: {DATA_DIR}", file=sys.stderr)
+    return {"executable": str(executable), "profile": str(DATA_DIR), "pid": process.pid}
+
+
+def main():
+    return run_cli(launch)
 
 
 if __name__ == "__main__":
-    try:
-        launch()
-    except (OSError, RuntimeError) as error:
-        print(error, file=sys.stderr)
-        sys.exit(1)
+    sys.exit(main())

@@ -8,6 +8,8 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+from json_output import run_cli
+
 
 API_URL = "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json"
 ROOT = Path(__file__).resolve().parent.parent
@@ -48,7 +50,6 @@ def install():
         unpack_dir = temporary_dir / "unpacked"
         staging_dir = temporary_dir / "install"
 
-        print(f"Downloading Chrome for Testing ({platform_name}) from {url}")
         with urllib.request.urlopen(url, timeout=60) as response, archive_path.open("wb") as archive_file:
             shutil.copyfileobj(response, archive_file)
         unpack_dir.mkdir()
@@ -80,12 +81,12 @@ def install():
                 backup_dir.rename(INSTALL_DIR)
             raise
 
-    print(f"Chrome for Testing installed: {INSTALL_DIR / executable_name}")
+    return {"platform": platform_name, "executable": str(INSTALL_DIR / executable_name)}
+
+
+def main():
+    return run_cli(install)
 
 
 if __name__ == "__main__":
-    try:
-        install()
-    except (KeyError, OSError, RuntimeError, ValueError, zipfile.BadZipFile) as error:
-        print(f"Chrome for Testing installation failed: {error}", file=sys.stderr)
-        sys.exit(1)
+    sys.exit(main())

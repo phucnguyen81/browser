@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 from urllib.request import urlopen
 
 from get_devtools_port import get_devtools_port
+from json_output import run_cli
 
 
 ACTIVE = "active"
@@ -59,9 +60,9 @@ def check_devtools_port():
     return {**details, "cdp_version": version}
 
 
+def main():
+    return run_cli(check_devtools_port)
+
+
 if __name__ == "__main__":
-    try:
-        print(json.dumps(check_devtools_port(), indent=2, sort_keys=True))
-    except (OSError, RuntimeError) as error:
-        print(error, file=sys.stderr)
-        sys.exit(1)
+    sys.exit(main())

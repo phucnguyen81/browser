@@ -9,10 +9,16 @@ python scripts/launch_browser.py
 python scripts/get_devtools_port.py
 ```
 
-The launcher checks that Chrome is not already using its profile, removes a leftover port file, and starts Chrome. The getter checks for a valid port file every 250 ms for up to 10 seconds, then prints the details as JSON:
+The launcher checks that Chrome is not already using its profile, removes a leftover port file, and starts Chrome. The getter checks for a valid port file every 250 ms for up to 10 seconds, then emits a JSON response:
 
 ```json
-{"port": 58123, "websocket": "/devtools/browser/..."}
+{
+  "ok": true,
+  "data": {
+    "port": 58123,
+    "websocket": "/devtools/browser/..."
+  }
+}
 ```
 
 The `websocket` value is the path from the file’s second line. The file is at `chrome_data/DevToolsActivePort` for the Python launcher’s profile. If Chrome already holds the profile, the launcher reports an error and leaves the existing port file untouched.

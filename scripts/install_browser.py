@@ -9,12 +9,12 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+from config import CHROME_DIR as INSTALL_DIR
+from config import ROOT
 from json_output import run_cli
 
 
 API_URL = "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json"
-ROOT = Path(__file__).resolve().parent.parent
-INSTALL_DIR = ROOT / "chrome"
 
 
 def browser_target():

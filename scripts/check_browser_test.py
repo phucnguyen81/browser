@@ -2,8 +2,10 @@ import errno
 import io
 import json
 import tempfile
+import threading
+import time
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from unittest.mock import patch
@@ -16,46 +18,6 @@ VERSION = {"webSocketDebuggerUrl": "ws://localhost:58123/devtools/browser/test"}
 
 
 class DevToolsProbeTests(unittest.TestCase):
-    def test_cli_includes_browser_hint_on_expected_failures(self):
-        launch = (
-            "If the dedicated Chrome for Testing instance is closed, "
-            "run `python scripts/launch_browser.py`, then retry."
-        )
-        cases = (
-            (None, "Timed out waiting for a valid DevToolsActivePort file: test",
-             f"{launch} If it is still starting, wait briefly and retry."),
-            (check.STALE, "Connection refused",
-             f"The recorded DevTools endpoint could not be verified. {launch}"),
-            (check.INCONCLUSIVE, "Request timed out",
-             "Check whether the dedicated Chrome for Testing instance is running, "
-             "then retry the DevTools check."),
-        )
-        for status, message, hint in cases:
-            stdout = io.StringIO()
-            stderr = io.StringIO()
-            with self.subTest(status=status), patch.object(
-                check, "get_devtools_port", return_value=DETAILS,
-                side_effect=RuntimeError(message) if status is None else None,
-            ) as get_port, patch.object(
-                check, "probe_devtools_port", return_value=(status, message, None),
-            ) as probe, redirect_stdout(stdout), redirect_stderr(stderr):
-                self.assertEqual(check.main(), 1)
-                get_port.assert_called_once_with()
-                if status is None:
-                    probe.assert_not_called()
-                else:
-                    probe.assert_called_once_with(DETAILS)
-                self.assertEqual(stdout.getvalue(), "")
-                self.assertEqual(json.loads(stderr.getvalue()), {
-                    "ok": False,
-                    "chrome_dir": str(check.ROOT / "chrome"),
-                    "error": {
-                        "type": "RuntimeError",
-                        "message": message,
-                        "hints": {"browser": hint},
-                    },
-                })
-
     def test_classifies_response_bodies(self):
         cases = (
             (json.dumps(VERSION), check.ACTIVE),
@@ -90,20 +52,126 @@ class DevToolsProbeTests(unittest.TestCase):
                 self.assertEqual(status, expected)
                 self.assertIsNone(version)
 
-    def test_check_returns_version(self):
-        with patch.object(check, "get_devtools_port", return_value=DETAILS), patch.object(
-            check, "probe_devtools_port", return_value=(check.ACTIVE, "", VERSION)
-        ) as probe:
-            self.assertEqual(check.check_browser(), {**DETAILS, "cdp_version": VERSION})
-        probe.assert_called_once_with(DETAILS)
+    def test_fixed_port_validates_response(self):
+        url = "ws://127.0.0.1:29222/devtools/browser/test"
+        version = {"Browser": "Chrome/158.0.8127.107", "webSocketDebuggerUrl": url}
+        for candidate in (url, url.replace("29222", "9444"), url.replace("127.0.0.1", "localhost"),
+                          url.replace("/browser/", "/page/")):
+            with self.subTest(candidate=candidate), patch.object(
+                check, "read_fixed_version", return_value={
+                    **version, "webSocketDebuggerUrl": candidate,
+                }
+            ):
+                status, _, _ = check.probe_devtools_port({"port": 29222})
+                self.assertEqual(status, check.ACTIVE if candidate == url else check.INCONCLUSIVE)
+        with patch.object(check, "read_fixed_version", return_value={
+            **version, "Browser": "Other/1.0.0.0",
+        }):
+            self.assertEqual(check.probe_devtools_port({"port": 29222})[0], check.INCONCLUSIVE)
 
-    def test_check_reports_probe_failure(self):
-        for status in (check.STALE, check.INCONCLUSIVE):
-            with self.subTest(status=status), patch.object(
-                check, "get_devtools_port", return_value=DETAILS
-            ), patch.object(check, "probe_devtools_port", return_value=(status, "probe failed", None)):
-                with self.assertRaisesRegex(RuntimeError, "probe failed"):
-                    check.check_browser()
+    def test_check_retries_and_returns_current_version(self):
+        version = {"webSocketDebuggerUrl": "ws://127.0.0.1:29222/devtools/browser/current"}
+        with patch.object(check, "probe_devtools_port", side_effect=[
+            (check.RETRY, "refused", None), (check.ACTIVE, "", version),
+        ]) as probe, patch.object(check.time, "sleep"):
+            self.assertEqual(check.check_browser(), {
+                "port": 29222, "websocket": "/devtools/browser/current", "cdp_version": version,
+            })
+        self.assertEqual(probe.call_count, 2)
+
+    def test_check_stops_at_deadline(self):
+        with patch.object(check.time, "monotonic", side_effect=[0, 9, 10, 10]), patch.object(
+            check, "probe_devtools_port", return_value=(check.RETRY, "refused", None)
+        ) as probe, patch.object(check.time, "sleep"):
+            with self.assertRaisesRegex(RuntimeError, "Timed out waiting for Chrome on port 29222"):
+                check.check_browser()
+        probe.assert_called_once_with({"port": 29222}, timeout=1)
+
+    def test_check_fails_promptly_for_incompatible_response(self):
+        with patch.object(check, "probe_devtools_port", return_value=(
+            check.INCONCLUSIVE, "incompatible endpoint", None,
+        )) as probe:
+            with self.assertRaisesRegex(RuntimeError, "incompatible endpoint"):
+                check.check_browser()
+        self.assertEqual(probe.call_count, 1)
+
+
+class FixedPortHTTPTests(unittest.TestCase):
+    def serve(self, respond):
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                respond(self)
+
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer((check.DEVTOOLS_HOST, 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join)
+        self.addCleanup(server.shutdown)
+        return server.server_port
+
+    def test_direct_chrome_response_is_accepted(self):
+        def respond(handler):
+            port = handler.server.server_port
+            body = json.dumps({
+                "Browser": "Chrome/158.0.8127.107",
+                "webSocketDebuggerUrl": f"ws://{check.DEVTOOLS_HOST}:{port}/devtools/browser/test",
+            }).encode()
+            handler.send_response(200)
+            handler.send_header("Content-Length", str(len(body)))
+            handler.end_headers()
+            handler.wfile.write(body)
+
+        status, _, version = check.probe_devtools_port({"port": self.serve(respond)})
+        self.assertEqual(status, check.ACTIVE)
+        self.assertEqual(version["Browser"], "Chrome/158.0.8127.107")
+
+    def test_redirect_is_rejected_without_contacting_destination(self):
+        contacted = threading.Event()
+
+        def destination(handler):
+            contacted.set()
+            handler.send_error(404)
+
+        target = self.serve(destination)
+
+        def redirect(handler):
+            handler.send_response(302)
+            handler.send_header("Location", f"http://{check.DEVTOOLS_HOST}:{target}/json/version")
+            handler.end_headers()
+
+        status, message, version = check.probe_devtools_port({"port": self.serve(redirect)})
+        self.assertEqual(status, check.INCONCLUSIVE)
+        self.assertIn("HTTP 302", message)
+        self.assertIsNone(version)
+        self.assertFalse(contacted.is_set())
+
+    def test_slow_body_cannot_extend_attempt_deadline(self):
+        sent_entire_body = threading.Event()
+
+        def trickle(handler):
+            handler.send_response(200)
+            handler.send_header("Content-Length", "100")
+            handler.end_headers()
+            try:
+                for _ in range(100):
+                    handler.wfile.write(b" ")
+                    handler.wfile.flush()
+                    time.sleep(0.02)
+            except OSError:
+                return
+            sent_entire_body.set()
+
+        status, message, version = check.probe_devtools_port(
+            {"port": self.serve(trickle)}, timeout=0.25,
+        )
+        self.assertEqual(status, check.RETRY)
+        self.assertIn("timed out", message)
+        self.assertIsNone(version)
+        self.assertFalse(sent_entire_body.is_set())
 
 
 class DevToolsPortTests(unittest.TestCase):
@@ -119,24 +187,3 @@ class DevToolsPortTests(unittest.TestCase):
                 with self.subTest(contents=contents):
                     path.write_text(contents, encoding="utf-8")
                     self.assertIsNone(check.read_active_port(path))
-
-    def test_retries_until_valid(self):
-        path = Path("DevToolsActivePort")
-        details = {"port": 80, "websocket": "/devtools/test"}
-        with patch.object(check, "read_active_port", side_effect=[
-            FileNotFoundError(), UnicodeError(), None, details,
-        ]) as read, patch.object(check.time, "monotonic", side_effect=[0, 1, 2, 3]), patch.object(
-            check.time, "sleep"
-        ) as sleep:
-            self.assertEqual(check.get_devtools_port(path), details)
-        self.assertEqual(read.call_count, 4)
-        self.assertEqual(sleep.call_count, 3)
-        sleep.assert_called_with(0.25)
-
-    def test_stops_at_deadline(self):
-        with patch.object(check, "read_active_port", return_value=None), patch.object(
-            check.time, "monotonic", side_effect=[0, 10]
-        ), patch.object(check.time, "sleep") as sleep:
-            with self.assertRaisesRegex(RuntimeError, "Timed out"):
-                check.get_devtools_port(Path("DevToolsActivePort"))
-        sleep.assert_not_called()

@@ -2,17 +2,59 @@
 import errno
 import json
 import sys
+import time
+from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import urlopen
 
-from get_devtools_port import get_devtools_port
 from json_output import run_cli
 
 
 ACTIVE = "active"
 STALE = "stale"
 INCONCLUSIVE = "inconclusive"
+
+LAUNCH_HINT = (
+    "If the dedicated Chrome for Testing instance is closed, "
+    "run `python scripts/launch_browser.py`, then retry."
+)
+
+
+ROOT = Path(__file__).resolve().parent.parent
+ACTIVE_PORT_FILE = ROOT / "chrome_data" / "DevToolsActivePort"
+
+
+def read_active_port(path):
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if len(lines) < 2:
+        return None
+
+    try:
+        port = int(lines[0])
+    except ValueError:
+        return None
+
+    websocket = lines[1]
+    if not 1 <= port <= 65535 or not websocket.startswith("/devtools/"):
+        return None
+    return {"port": port, "websocket": websocket}
+
+
+def get_devtools_port(path=ACTIVE_PORT_FILE):
+    deadline = time.monotonic() + 10
+    while True:
+        try:
+            result = read_active_port(path)
+        except (OSError, UnicodeError):
+            result = None
+        if result is not None:
+            return result
+
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise RuntimeError(f"Timed out waiting for a valid DevToolsActivePort file: {path}")
+        time.sleep(min(0.25, remaining))
 
 
 def probe_devtools_port(details):
@@ -53,16 +95,30 @@ def probe_devtools_port(details):
     return ACTIVE, "CDP endpoint is active.", version
 
 
-def check_devtools_port():
-    details = get_devtools_port()
+def check_browser():
+    try:
+        details = get_devtools_port()
+    except RuntimeError as error:
+        error.hints = {"browser": (
+            f"{LAUNCH_HINT} If it is still starting, wait briefly and retry."
+        )}
+        raise
+
     status, message, version = probe_devtools_port(details)
     if status != ACTIVE:
-        raise RuntimeError(message)
+        error = RuntimeError(message)
+        error.hints = {"browser": (
+            f"The recorded DevTools endpoint could not be verified. {LAUNCH_HINT}"
+            if status == STALE
+            else "Check whether the dedicated Chrome for Testing instance is running, "
+                 "then retry the DevTools check."
+        )}
+        raise error
     return {**details, "cdp_version": version}
 
 
 def main():
-    return run_cli(check_devtools_port)
+    return run_cli(check_browser, metadata={"chrome_dir": str(ROOT / "chrome")})
 
 
 if __name__ == "__main__":

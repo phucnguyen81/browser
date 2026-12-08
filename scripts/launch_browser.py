@@ -4,8 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from check_devtools_port import ACTIVE, INCONCLUSIVE, probe_devtools_port
-from get_devtools_port import read_active_port
+from check_browser import ACTIVE, INCONCLUSIVE, probe_devtools_port, read_active_port
 from json_output import run_cli
 
 

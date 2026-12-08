@@ -1,6 +1,6 @@
 # Browser
 
-Run a dedicated Chrome for Testing instance with its own persistent profile in `chrome_data/`. Chrome picks an available DevTools port at launch, and the port discovery script reads `DevToolsActivePort` so tools can connect via CDP (Chrome DevTools Protocol) without a fixed port.
+Run a dedicated Chrome for Testing instance with its own persistent profile in `chrome_data/`. Chrome picks an available DevTools port at launch, and the browser checker reads `DevToolsActivePort` so tools can connect via CDP (Chrome DevTools Protocol) without a fixed port.
 
 ## Setup
 
@@ -8,11 +8,10 @@ From the repository root, run the script `scripts/install_browser.py` to install
 
 ## Scripts
 
-- `scripts/launch_browser.py` — Launch Chrome with the persistent profile in `chrome_data/`. Launching the browser makes the DevTools port available.
-- `scripts/get_devtools_port.py` — Read the active DevTools port.
-- `scripts/check_devtools_port.py` — Check whether the DevTools endpoint responds. A successful check includes `webSocketDebuggerUrl` in the output.
-- `scripts/json_output.py` — Shared JSON output helper.
-- `scripts/run_tests.py` — Run the full test suite.
+1. `scripts/check_browser.py` — Discover the DevTools port and verify that its endpoint responds. A successful check includes `webSocketDebuggerUrl`. On failure, `error.hints.browser` can suggest checking or starting Chrome.
+2. `scripts/launch_browser.py` — Launch Chrome with the persistent profile in `chrome_data/`. Launching the browser makes the DevTools port available.
+3. `scripts/json_output.py` — Shared JSON output helper.
+4. `scripts/run_tests.py` — Run the full test suite.
 
 ## Testing
 

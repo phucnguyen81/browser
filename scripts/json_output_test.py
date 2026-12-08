@@ -4,8 +4,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import patch
 
-import check_devtools_port
-import get_devtools_port
+import check_browser
 import install_browser
 import json_output
 import launch_browser
@@ -57,22 +56,23 @@ class JsonOutputTests(unittest.TestCase):
         cases = (
             (install_browser, "install", {"platform": "win64", "executable": "chrome/chrome.exe"}),
             (launch_browser, "launch", {"executable": "chrome/chrome.exe", "profile": "chrome_data", "pid": 42}),
-            (get_devtools_port, "get_devtools_port", {"port": 58123, "websocket": "/devtools/browser/example"}),
-            (check_devtools_port, "check_devtools_port", {"port": 58123, "websocket": "/devtools/browser/example", "cdp_version": {}}),
+            (check_browser, "check_browser", {"port": 58123, "websocket": "/devtools/browser/example", "cdp_version": {}}),
         )
         for module, action_name, data in cases:
             with self.subTest(script=module.__name__), patch.object(module, action_name, return_value=data):
                 exit_code, stdout, stderr = self.capture(module.main)
                 self.assertEqual(exit_code, 0)
-                self.assertEqual(json.loads(stdout), {"ok": True, "data": data})
+                expected = {"ok": True, "data": data}
+                if module is check_browser:
+                    expected["chrome_dir"] = str(check_browser.ROOT / "chrome")
+                self.assertEqual(json.loads(stdout), expected)
                 self.assertEqual(stderr, "")
 
     def test_each_cli_wraps_errors(self):
         cases = (
             (install_browser, "install"),
             (launch_browser, "launch"),
-            (get_devtools_port, "get_devtools_port"),
-            (check_devtools_port, "check_devtools_port"),
+            (check_browser, "check_browser"),
         )
         for module, action_name in cases:
             with self.subTest(script=module.__name__), patch.object(
@@ -81,10 +81,24 @@ class JsonOutputTests(unittest.TestCase):
                 exit_code, stdout, stderr = self.capture(module.main)
                 self.assertEqual(exit_code, 1)
                 self.assertEqual(stdout, "")
-                self.assertEqual(
-                    json.loads(stderr),
-                    {"ok": False, "error": {"type": "ValueError", "message": "invalid state"}},
-                )
+                expected = {
+                    "ok": False,
+                    "error": {"type": "ValueError", "message": "invalid state"},
+                }
+                if module is check_browser:
+                    expected["chrome_dir"] = str(check_browser.ROOT / "chrome")
+                self.assertEqual(json.loads(stderr), expected)
+
+    def test_check_browser_interrupt_includes_chrome_dir(self):
+        with patch.object(check_browser, "check_browser", side_effect=KeyboardInterrupt):
+            exit_code, stdout, stderr = self.capture(check_browser.main)
+        self.assertEqual(exit_code, 130)
+        self.assertEqual(stdout, "")
+        self.assertEqual(json.loads(stderr), {
+            "ok": False,
+            "chrome_dir": str(check_browser.ROOT / "chrome"),
+            "error": {"type": "KeyboardInterrupt", "message": "Interrupted"},
+        })
 
 if __name__ == "__main__":
     unittest.main()
